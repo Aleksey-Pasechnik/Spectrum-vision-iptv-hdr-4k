@@ -6,6 +6,7 @@ on:
     paths:
       - 'version.txt'
       - 'dist/**'
+      - '.github/workflows/auto-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,24 +16,40 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Assemble installer and publish GitHub Release
+      - name: Download release parts directly and publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/${REPO}/main"
+
+          echo "Fetching version.txt and dist/parts.txt from ${BASE}..."
+          curl -fsSL "${BASE}/version.txt" -o version.txt
+          curl -fsSL "${BASE}/dist/parts.txt" -o parts.txt
+
+          # Strip optional UTF-8 BOM and whitespace
+          sed -i '1s/^\xEF\xBB\xBF//' version.txt parts.txt
           VER=$(head -n 1 version.txt | tr -d '\r\n ')
           TAG="v${VER#v}"
-          NOTES=$(tail -n +2 version.txt)
-          echo "Publishing release ${TAG}"
-          if ls dist/SpectrumVision_Setup.exe.* 1>/dev/null 2>&1; then
-            cat dist/SpectrumVision_Setup.exe.* > SpectrumVision_Setup.exe
-            ls -lh SpectrumVision_Setup.exe
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" SpectrumVision_Setup.exe --clobber
-              gh release edit "$TAG" --title "Spectrum Vision ${TAG}" --notes "$NOTES" --latest
-            else
-              gh release create "$TAG" SpectrumVision_Setup.exe --title "Spectrum Vision ${TAG}" --notes "$NOTES" --latest
-            fi
+          tail -n +2 version.txt > notes.txt
+          PARTS=$(head -n 1 parts.txt | tr -d '\r\n ')
+
+          echo "Assembling ${TAG} from ${PARTS} parts..."
+          rm -f SpectrumVision_Setup.exe
+          for i in $(seq -f "%03g" 1 "$PARTS"); do
+            echo "  Downloading part .${i}..."
+            curl -fsSL "${BASE}/dist/SpectrumVision_Setup.exe.${i}" >> SpectrumVision_Setup.exe
+          done
+          ls -lh SpectrumVision_Setup.exe
+
+          # Verify PE header ('MZ')
+          head -c 2 SpectrumVision_Setup.exe | grep -q "MZ"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" SpectrumVision_Setup.exe --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "Spectrum Vision ${TAG}" --notes-file notes.txt --latest
+          else
+            gh release create "$TAG" SpectrumVision_Setup.exe --repo "$REPO" --target main --title "Spectrum Vision ${TAG}" --notes-file notes.txt --latest
           fi
+          echo "Published release ${TAG} successfully!"

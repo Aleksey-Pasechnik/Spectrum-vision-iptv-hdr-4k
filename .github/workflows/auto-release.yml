@@ -1,0 +1,38 @@
+name: Auto Publish Release
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'version.txt'
+      - 'dist/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble installer and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(head -n 1 version.txt | tr -d '\r\n ')
+          TAG="v${VER#v}"
+          NOTES=$(tail -n +2 version.txt)
+          echo "Publishing release ${TAG}"
+          if ls dist/SpectrumVision_Setup.exe.* 1>/dev/null 2>&1; then
+            cat dist/SpectrumVision_Setup.exe.* > SpectrumVision_Setup.exe
+            ls -lh SpectrumVision_Setup.exe
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" SpectrumVision_Setup.exe --clobber
+              gh release edit "$TAG" --title "Spectrum Vision ${TAG}" --notes "$NOTES" --latest
+            else
+              gh release create "$TAG" SpectrumVision_Setup.exe --title "Spectrum Vision ${TAG}" --notes "$NOTES" --latest
+            fi
+          fi

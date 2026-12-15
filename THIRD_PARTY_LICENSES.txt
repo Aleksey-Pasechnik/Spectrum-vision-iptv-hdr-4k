@@ -1,0 +1,31 @@
+Spectrum Vision HD — Third-Party Open-Source Software Notices
+=============================================================
+
+Spectrum Vision HD uses or interoperates with the following independent
+open-source components. Each component remains governed by its own license:
+
+1. libmpv (mpv media player)
+   Website / Source: https://mpv.io/ | https://github.com/mpv-player/mpv
+   License: GNU Lesser General Public License v2.1 or later (LGPL-2.1+)
+            / GNU General Public License v2.0 or later (GPL-2.0+) depending on build.
+
+2. TorrServer (optional external local streaming engine)
+   Author: YouROK
+   Source: https://github.com/YouROK/TorrServer
+   License: GNU General Public License v3.0 (GPL-3.0)
+   Note: TorrServer runs as a separate standalone process over local HTTP
+         (127.0.0.1:8090) and is launched only with explicit user consent.
+         Full GPL-3.0 license text: https://www.gnu.org/licenses/gpl-3.0.txt
+
+3. AMD FidelityFX Contrast Adaptive Sharpening (CAS) algorithm
+   License: MIT License (Copyright (c) Advanced Micro Devices, Inc.)
+
+4. yt-dlp (optional external metadata/stream helper)
+   Source: https://github.com/yt-dlp/yt-dlp
+   License: The Unlicense (Public Domain)
+
+Disclaimer / EULA Notice:
+Spectrum Vision HD is a general-purpose media player. It does not host,
+store, or distribute copyrighted media content. Users are solely responsible
+for ensuring that any local files, network streams, playlists, or magnet links
+they open comply with applicable copyright laws.
